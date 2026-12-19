@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="card"><h1>{{ title }}</h1>
+{% if user %}<p>For <strong>{{ user.display_name }}</strong> ({{ user.email }}).</p>{% endif %}
+<div class="alert warn">This link is shown once. It is single-use and expires in {{ hours }} hours. {{ note }}</div>
+<div class="linkbox"><pre id="lnk">{{ url }}</pre><button type="button" class="sec" data-copy="lnk">Copy</button></div>
+<p class="small mute">Email is not built in to V1, so you deliver the link yourself. It is not stored in readable form and cannot be shown again.</p>
+<p><a class="btn sec" href="/admin/users">Back to users</a></p></div>
+{% endblock %}

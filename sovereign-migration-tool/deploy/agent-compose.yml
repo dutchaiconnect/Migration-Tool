@@ -1,0 +1,18 @@
+# The agent, run inside the customer's network. Put credentials in agent.env (never in agent.yaml).
+services:
+  smt-agent:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.agent
+    restart: unless-stopped
+    env_file: agent.env
+    volumes:
+      - ./agent.yaml:/etc/smt/agent.yaml:ro
+      - agent-state:/state
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # No ports published: the agent only ever connects outward.
+volumes:
+  agent-state:

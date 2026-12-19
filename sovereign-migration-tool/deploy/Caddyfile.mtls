@@ -1,0 +1,28 @@
+# Hardened variant: agents connect on their own hostname and must present a client certificate
+# issued by YOUR private CA. People use the main hostname, which refuses the agent API entirely.
+# Copy over Caddyfile to use it, and put your CA certificate at deploy/agent-ca.pem.
+{$SMT_DOMAIN} {
+	tls {
+		protocols tls1.3
+	}
+	encode zstd gzip
+	header -Server
+	@agentapi path /agent/*
+	respond @agentapi 404
+	reverse_proxy control-plane:8000
+}
+
+agents.{$SMT_DOMAIN} {
+	tls {
+		protocols tls1.3
+		client_auth {
+			mode require_and_verify
+			trust_pool file /etc/caddy/agent-ca.pem
+		}
+	}
+	@agentapi path /agent/*
+	handle @agentapi {
+		reverse_proxy control-plane:8000
+	}
+	respond 404
+}

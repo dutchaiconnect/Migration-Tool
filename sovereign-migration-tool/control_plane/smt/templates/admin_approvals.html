@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Admin approvals{% endblock %}
+{% block body %}
+<h1>Admin approvals</h1><p class="mute">Sensitive account actions need a second administrator. You cannot decide a request you raised.</p>
+<div class="card">{% if items %}<div class="tablewrap"><table><tr><th>Request</th><th>User</th><th>Raised by</th><th>Reason</th><th>When</th><th></th></tr>
+{% for a in items %}<tr><td>MFA reset</td><td>{{ a.target_user.display_name }}<br><span class="small mute">{{ a.target_user.email }}</span></td><td>{{ a.requester.display_name }}</td><td>{{ a.reason }}</td><td>{{ a.created_at|dt }}</td>
+<td>{% if a.requested_by == auth.user.id %}<span class="mute small">your request</span>{% else %}
+<form method="post" action="/admin/approvals/{{ a.id }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="decision" value="approve">Approve</button><button class="danger" type="submit" name="decision" value="reject">Reject</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="mute">Nothing is waiting.</p>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% macro jobtable(items) %}
+{% if items %}<div class="tablewrap"><table><tr><th>Job</th><th>Status</th><th>Created by</th><th>Updated</th></tr>
+{% for j in items %}<tr><td><a href="/jobs/{{ j.id }}">{{ j.name }}</a></td><td><span class="badge">{{ STATUS_LABELS.get(j.status, j.status) }}</span></td><td>{{ j.creator.display_name }}</td><td>{{ j.updated_at|dt }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="mute">Nothing here yet.</p>{% endif %}
+{% endmacro %}
+{% block body %}
+<h1>Welcome, {{ auth.user.display_name }}</h1>
+<p class="mute">{{ ROLE_LABELS[auth.role] }}</p>
+{% if auth.role == ROLE_ENGINEER %}
+<div class="grid">
+ <div class="card"><div class="stat">{{ running|length }}</div>jobs running</div>
+ <div class="card"><div class="stat">{{ ready|length }}</div>approved, ready to start</div>
+ <div class="card"><div class="stat">{{ agents_online }} / {{ agents_total }}</div>agents online</div>
+</div>
+{% if not agents_total %}<div class="alert info">No agent is registered yet. Ask your tenant admin to register one (Agents page).</div>{% endif %}
+<div class="card"><div class="row"><h2>My jobs</h2><a class="btn" href="/jobs/new">New migration job</a></div>{{ jobtable(jobs) }}</div>
+{% elif auth.role == ROLE_APPROVER %}
+<div class="grid"><div class="card"><div class="stat">{{ queue|length }}</div>plans awaiting your approval</div>
+<div class="card"><div class="stat">{{ agents_online }} / {{ agents_total }}</div>agents online</div></div>
+<div class="card"><h2>Approval queue</h2>{{ jobtable(queue) }}</div>
+<div class="card"><h2>Recent jobs</h2>{{ jobtable(recent) }}</div>
+{% else %}
+<div class="grid">
+ <div class="card"><div class="stat">{{ user_counts.get("active", 0) }}</div>active users{% if user_counts.get("invited") %} &middot; {{ user_counts.invited }} invited{% endif %}</div>
+ <div class="card"><div class="stat">{{ agents_online }} / {{ agents_total }}</div>agents online</div>
+ <div class="card"><div class="stat">{{ pending_admin }}</div><a href="/admin/approvals">admin approvals pending</a></div>
+</div>
+<div class="card"><h2>Recent jobs</h2>{{ jobtable(jobs) }}</div>
+<div class="card"><h2>Recent activity</h2><div class="tablewrap"><table><tr><th>Time</th><th>Actor</th><th>Action</th><th>Outcome</th></tr>
+{% for e in events %}<tr><td>{{ e.ts|ts }}</td><td>{{ e.actor_label or e.actor_type }}</td><td>{{ e.action }}</td><td><span class="badge {{ 'ok' if e.outcome == 'success' else 'err' }}">{{ e.outcome }}</span></td></tr>{% endfor %}</table></div>
+<p><a href="/audit">Open the full audit log</a></p></div>
+{% endif %}
+{% endblock %}

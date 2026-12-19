@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Sovereignty{% endblock %}
+{% block body %}
+<h1>Sovereignty controls</h1>
+<p class="mute">These guardrails are enforced twice: by the control plane when a job is created, and again by each agent against its own local policy before any data moves. They are set by environment variables so a change is a deliberate, reviewed deployment.</p>
+<div class="card"><h2>Allowed OVHcloud target regions</h2><p>{% for r in settings.allowed_target_regions %}<span class="badge ok">{{ r }}</span> {% endfor %}</p>
+<h2>Allowed target endpoint suffixes</h2><p>{% for r in settings.allowed_target_suffixes %}<span class="badge ok">{{ r }}</span> {% endfor %}</p>
+<h2>Source region enforcement</h2><p>{% if settings.enforce_source_eu %}On. Allowed Azure source regions:<br>{% for r in settings.allowed_source_regions %}<span class="badge">{{ r }}</span> {% endfor %}{% else %}<span class="badge warn">Off</span>{% endif %}</p></div>
+<div class="card"><h2>Hard guarantees in this build</h2><ul>
+<li>Customer data never passes through the control plane; agents transfer directly to OVHcloud.</li>
+<li>Object names and file paths are never sent to the control plane (only counts and sizes).</li>
+<li>Cloud credentials are never stored here. They stay on the agent host.</li>
+<li>No external fonts, scripts, analytics or CDNs are loaded by the web interface.</li>
+<li>Migration uses copy only: it never deletes from the source or the target.</li></ul>
+{% if settings.allow_local_profiles %}<div class="alert err">Demo mode is ON: local storage profiles are accepted. Never run production like this.</div>{% endif %}</div>
+<div class="card"><h2>Signing key</h2><p class="small mute">Agents verify job specs and approvals against this key. Pin the fingerprint when registering an agent.</p>
+<pre>{{ fingerprint }}</pre><pre>{{ public_key }}</pre></div>
+{% endblock %}

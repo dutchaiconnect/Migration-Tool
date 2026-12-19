@@ -1,0 +1,6 @@
+control_plane_url: http://localhost:8000
+allow_local_profiles: true
+state_file: "D:/NL Project/Migration Tool/Demo/sovereign-migration-tool-v1/sovereign-migration-tool/demo/agent-state.json"
+profiles:
+  - {name: azure-demo, type: local, root: "D:/NL Project/Migration Tool/Demo/sovereign-migration-tool-v1/sovereign-migration-tool/demo/azure", region: westeurope}
+  - {name: ovh-demo,   type: local, root: "D:/NL Project/Migration Tool/Demo/sovereign-migration-tool-v1/sovereign-migration-tool/demo/ovh",   region: gra}

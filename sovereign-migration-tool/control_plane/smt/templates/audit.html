@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}
+{% block body %}
+<h1>Audit log</h1>
+<p class="mute">Append-only and hash-chained. Every sign-in, approval, agent action and configuration change is recorded.</p>
+{% if chain %}<div class="alert {{ 'ok' if chain.ok else 'err' }}">{{ 'Chain verified' if chain.ok else 'CHAIN BROKEN near event ' ~ chain.bad_seq }}: {{ chain.count }} events. Head hash <code class="mono">{{ chain.head }}</code></div>{% endif %}
+<div class="card"><form method="get" action="/audit" class="row"><select name="action" aria-label="Filter by action"><option value="">All actions</option>{% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}</select>
+<button type="submit" class="sec">Filter</button><a class="btn sec" href="/audit?verify=1">Verify chain</a></form></div>
+<div class="card"><div class="tablewrap"><table><tr><th>#</th><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Outcome</th><th>IP</th><th>Detail</th></tr>
+{% for e in events %}<tr><td>{{ e.seq }}</td><td>{{ e.ts|ts }}</td><td>{{ e.actor_label or e.actor_type }}</td><td>{{ e.action }}</td><td class="small">{{ e.target_type or '' }} {{ (e.target_id or '')[:8] }}</td>
+<td><span class="badge {{ 'ok' if e.outcome == 'success' else 'err' }}">{{ e.outcome }}</span></td><td>{{ e.ip or '' }}</td><td class="small mono">{{ e.detail or '' }}</td></tr>{% endfor %}</table></div>
+<p class="row">{% if page > 0 %}<a class="btn sec" href="/audit?page={{ page - 1 }}&amp;action={{ action|urlencode }}">Newer</a>{% endif %}{% if more %}<a class="btn sec" href="/audit?page={{ page + 1 }}&amp;action={{ action|urlencode }}">Older</a>{% endif %}</p></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Register agent{% endblock %}
+{% block body %}
+<div class="card"><h1>Register agent: {{ agent.name }}</h1>
+<div class="alert warn">The registration token is shown once and expires in {{ hours }} hours. It can be used a single time.</div>
+<h3>1. Registration token</h3><div class="linkbox"><pre id="tok">{{ token }}</pre><button type="button" class="sec" data-copy="tok">Copy</button></div>
+<h3>2. Control plane public-key fingerprint</h3>
+<p class="small mute">The agent pins this value. Compare it to what the agent prints on first contact.</p>
+<div class="linkbox"><pre id="fp">{{ fingerprint }}</pre><button type="button" class="sec" data-copy="fp">Copy</button></div>
+<h3>3. On a host inside your network</h3>
+<p class="small mute">Set <code>control_plane_url: {{ base_url }}</code> in your agent.yaml, then:</p>
+<pre>smt-agent -c agent.yaml register --token &lt;token above&gt; --pin {{ fingerprint }}
+smt-agent -c agent.yaml run</pre>
+<p><a class="btn sec" href="/admin/agents">Back to agents</a></p></div>
+{% endblock %}

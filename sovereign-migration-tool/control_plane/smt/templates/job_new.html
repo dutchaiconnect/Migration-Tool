@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}New job{% endblock %}
+{% block body %}
+<h1>New migration job</h1>
+<div class="alert info">Choose profiles reported by your agent. Credentials stay on the agent host; you never enter them here. Targets are limited to the EU regions your admin allows.</div>
+{% if not options %}<div class="alert warn">There is no active agent yet. Ask your tenant admin to register one.</div>{% else %}
+<div class="card"><form method="post" action="/jobs"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="name">Job name</label><input id="name" name="name" value="{{ form.name if form else '' }}" required>
+<label for="source">Source profile (Azure)</label>
+<select id="source" name="source" required>{% for o in options %}<optgroup label="{{ o.agent.name }}{{ '' if o.online else ' (offline)' }}">
+{% for p in o.profiles %}<option value="{{ o.agent.id }}:{{ p.name }}">{{ p.name }} &middot; {{ p.type }} &middot; {{ p.region or 'region unknown' }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+<label for="source_container">Source container</label><input id="source_container" name="source_container" value="{{ form.source_container if form else '' }}" required>
+<label for="target">Target profile (OVHcloud)</label>
+<select id="target" name="target" required>{% for o in options %}<optgroup label="{{ o.agent.name }}">
+{% for p in o.profiles if p.type != 'azureblob' %}<option value="{{ o.agent.id }}:{{ p.name }}">{{ p.name }} &middot; {{ p.type }} &middot; {{ p.region or 'region unknown' }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+<label for="target_bucket">Target bucket</label><input id="target_bucket" name="target_bucket" value="{{ form.target_bucket if form else '' }}" required>
+<p class="small mute">Source and target must come from the same agent. Discovery starts automatically; migration only runs after a different person approves the plan.</p>
+<p><button type="submit">Create job and start discovery</button></p></form></div>{% endif %}
+{% endblock %}

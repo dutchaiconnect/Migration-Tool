@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ u.display_name }}{% endblock %}
+{% block body %}
+<p><a href="/admin/users">&larr; All users</a></p>
+<h1>{{ u.display_name }}</h1>
+<p class="mute">{{ u.email }} &middot; <span class="badge {{ 'ok' if u.status == 'active' else ('warn' if u.status == 'invited' else 'err') }}">{{ u.status }}</span> &middot; MFA {{ 'enrolled' if u.mfa_enrolled else 'not enrolled' }}</p>
+{% set me = u.id == auth.user.id %}
+<div class="card"><h2>Role</h2>
+{% if me %}<p class="mute">You cannot change your own role.</p>{% else %}
+<form method="post" action="/admin/users/{{ u.id }}/role" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+<select name="role" aria-label="Role">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == u.role }}>{{ ROLE_LABELS[r] }}</option>{% endfor %}</select><button type="submit">Change role</button></form>{% endif %}</div>
+<div class="card"><h2>Account actions</h2><div class="row">
+{% if u.status == 'invited' %}<form method="post" action="/admin/users/{{ u.id }}/invite-link"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec" type="submit">New invitation link</button></form>{% endif %}
+{% if u.status == 'active' %}<form method="post" action="/admin/users/{{ u.id }}/reset-link"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec" type="submit">Password reset link</button></form>
+<form method="post" action="/admin/users/{{ u.id }}/revoke-sessions"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec" type="submit">Sign out everywhere</button></form>{% endif %}
+{% if not me and u.status != 'disabled' %}<form method="post" action="/admin/users/{{ u.id }}/deactivate"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger" type="submit">Deactivate</button></form>{% endif %}
+{% if u.status == 'disabled' %}<form method="post" action="/admin/users/{{ u.id }}/reactivate"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Reactivate</button></form>{% endif %}
+</div></div>
+{% if u.status == 'active' %}<div class="card"><h2>Reset MFA (needs a second admin)</h2>
+<p class="small mute">Use when someone loses their authenticator and recovery codes. A different administrator must approve; then the person re-enrols. If you are the only admin, use the command-line break-glass procedure in the admin guide.</p>
+<form method="post" action="/admin/users/{{ u.id }}/mfa-reset"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="reason">Reason</label><input id="reason" name="reason" maxlength="300" required>
+<p><button class="sec" type="submit">Request MFA reset</button></p></form></div>{% endif %}
+<div class="card"><h2>Active sessions</h2>{% if sessions %}<ul>{% for s in sessions %}<li>{{ s.created_at|dt }} &middot; {{ s.ip or '-' }}</li>{% endfor %}</ul>{% else %}<p class="mute">None.</p>{% endif %}</div>
+{% if events %}<div class="card"><h2>Recent events about this user</h2><div class="tablewrap"><table>{% for e in events %}<tr><td>{{ e.ts|ts }}</td><td>{{ e.action }}</td><td>{{ e.outcome }}</td></tr>{% endfor %}</table></div></div>{% endif %}
+{% endblock %}

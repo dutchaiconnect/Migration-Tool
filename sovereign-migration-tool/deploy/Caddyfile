@@ -1,0 +1,9 @@
+# TLS 1.3 only. Certificates are obtained automatically for SMT_DOMAIN (ACME) unless you provide your own.
+{$SMT_DOMAIN} {
+	tls {
+		protocols tls1.3
+	}
+	encode zstd gzip
+	header -Server
+	reverse_proxy control-plane:8000
+}

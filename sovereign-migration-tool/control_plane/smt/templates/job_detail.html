@@ -1,0 +1,79 @@
+{% extends "base.html" %}{% block title %}{{ job.name }}{% endblock %}
+{% block body %}
+<div class="row"><h1>{{ job.name }}</h1><span class="badge {{ 'ok' if job.status == 'completed' else ('err' if job.status in ('failed','discovery_failed','rejected','stalled') else '') }}">{{ STATUS_LABELS.get(job.status, job.status) }}</span></div>
+<p class="mute small">Created by {{ job.creator.display_name }} on {{ job.created_at|dt }} &middot; agent {{ job.agent.name }}</p>
+{% if job.failure_reason %}<div class="alert err">{{ job.failure_reason }}</div>{% endif %}
+<div class="card"><h2>Route</h2>
+<p><strong>{{ job.source_profile }}</strong> / {{ job.source_container }} <span class="mute">({{ job.source_region or 'region unknown' }})</span> &rarr;
+<strong>{{ job.target_profile }}</strong> / {{ job.target_bucket }} <span class="mute">({{ job.target_region or 'region unknown' }})</span></p>
+<p class="small mute">Data flows directly from the agent to OVHcloud inside the EU. The control plane carries status only.</p></div>
+
+<div class="card"><h2>Discovery pipeline</h2>
+<ol class="stages">
+{% for key, label in stage_list %}
+ {% set s = stages.get(key) %}
+ {% if key in ('classify','estimate','plan') %}
+   <li class="{{ 'done' if plan else ('now' if job.status == 'discovery_running' else '') }}">{{ label }}{% if plan %} &#10003;{% endif %}</li>
+ {% else %}
+   <li class="{{ ('done' if s.ok else 'fail') if s else ('now' if job.status == 'discovery_running' else '') }}">{{ label }}{% if s %}{{ ' &#10003;'|safe if s.ok else ' &#10007;'|safe }}{% endif %}</li>
+ {% endif %}
+{% endfor %}</ol>
+{% for key, label in stage_list %}{% set s = stages.get(key) %}{% if s and s.detail %}<p class="small mute">{{ label }}: {{ s.detail }}</p>{% endif %}{% endfor %}
+{% if discovery.handshake and discovery.handshake.throughput_mbps %}<p class="small">Measured throughput: {{ '%.1f'|format(discovery.handshake.throughput_mbps) }} Mbit/s</p>{% endif %}
+</div>
+
+{% if plan %}
+<div class="card"><h2>Migration plan</h2>
+<div class="grid">
+ <div><div class="stat">{{ plan.score }}</div><span class="mute">readiness score{% if plan.blocked %} (blocked){% endif %}</span></div>
+ <div><div class="stat">{{ plan.inventory.object_count|num }}</div><span class="mute">objects</span></div>
+ <div><div class="stat">{{ plan.inventory.total_bytes|bytes }}</div><span class="mute">data</span></div>
+ <div><div class="stat">{{ plan.estimate.human }}</div><span class="mute">estimated window</span></div>
+</div>
+<p class="small mute">{{ plan.estimate.confidence }}</p>
+<h3>Findings</h3>
+{% for f in plan.findings %}<div class="find sev-{{ f.severity }}"><strong>{{ f.severity|upper }}</strong> &middot; {{ f.title }}<br><span class="small mute">{{ f.detail }}</span></div>
+{% else %}<p class="mute">No findings.</p>{% endfor %}
+<h3>Sovereignty</h3>
+<p class="small">Target region <strong>{{ plan.sovereignty.target_region }}</strong>: {{ 'inside the EU allow-list' if plan.sovereignty.target_region_allowed else 'OUTSIDE the allow-list' }}.
+Object names leave the customer network: <strong>no</strong>. {{ plan.sovereignty.transfer_path }}</p>
+<h3>What will run</h3><ol class="small">{% for s in plan.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+<p class="small mute">Plan fingerprint (bound into the approval): <code class="mono">{{ job.plan_hash }}</code></p></div>
+{% endif %}
+
+{% if job.status == 'awaiting_approval' %}
+<div class="card"><h2>Approval</h2>
+{% if can_approve %}
+<p>Review the plan above. Approving re-checks your password and a fresh authenticator code. Your approval is bound to the fingerprint shown.</p>
+<form method="post" action="/jobs/{{ job.id }}/decision"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="comment">Comment (required to reject)</label><input id="comment" name="comment" maxlength="500">
+<label for="password">Your password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<label for="code">Authenticator code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+<p class="row"><button type="submit" name="decision" value="approve">Approve plan</button><button class="danger" type="submit" name="decision" value="reject">Reject plan</button></p></form>
+{% elif auth.user.id == job.created_by %}<p class="mute">A compliance approver (not you) must approve this plan.</p>
+{% else %}<p class="mute">Waiting for a compliance approver.</p>{% endif %}</div>
+{% endif %}
+
+{% if approval %}<div class="card"><h2>Decision</h2><p>{{ approval.decision|capitalize }} by <strong>{{ approval.approver.display_name }}</strong> on {{ approval.created_at|dt }}{% if approval.comment %}: {{ approval.comment }}{% endif %}.
+{% if approval.decision == 'approved' %}Valid until {{ approval.expires_at|dt }}.{% endif %}</p></div>{% endif %}
+
+{% if progress and job.status in ('running','migration_queued') %}
+<div class="card"><h2>Progress</h2>
+<progress max="{{ progress.bytes_total or 1 }}" value="{{ progress.bytes_done }}"></progress>
+<p class="small">{{ progress.bytes_done|bytes }} of {{ progress.bytes_total|bytes }} &middot; {{ progress.objects_done|num }} / {{ progress.objects_total|num }} objects &middot; {{ progress.errors }} errors &middot; {{ progress.stage }}</p></div>
+{% endif %}
+{% if report %}<div class="card"><h2>Result</h2>
+<p>{{ report.objects_copied|num }} objects ({{ report.bytes_copied|bytes }}) copied. Verification: {{ report.verify_matching }} matching, <strong>{{ report.verify_differences }}</strong> differences, {{ report.errors }} errors.</p>
+{% if report.message %}<p class="small mute">{{ report.message }}</p>{% endif %}</div>{% endif %}
+
+{% set rerunnable = auth.role == ROLE_ENGINEER and job.status in ('discovery_failed','plan_ready','rejected','failed','cancelled','stalled') %}
+{% if can_start or can_cancel or rerunnable %}<div class="card"><h2>Actions</h2><div class="row">
+{% if can_start %}<form method="post" action="/jobs/{{ job.id }}/start"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Start migration</button></form>{% endif %}
+{% if can_cancel %}<form method="post" action="/jobs/{{ job.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger" type="submit">Cancel job</button></form>{% endif %}
+{% if auth.role == ROLE_ENGINEER and job.status in ('discovery_failed','plan_ready','rejected','failed','cancelled','stalled') %}
+<form method="post" action="/jobs/{{ job.id }}/rerun"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec" type="submit">Re-run discovery</button></form>{% endif %}
+</div></div>{% endif %}
+
+<div class="card"><h2>History</h2><div class="tablewrap"><table><tr><th>Time</th><th>Actor</th><th>Event</th></tr>
+{% for e in events %}<tr><td>{{ e.ts|ts }}</td><td>{{ e.actor_label or e.actor_type }}</td><td>{{ e.action }}{% if e.outcome != 'success' %} <span class="badge err">{{ e.outcome }}</span>{% endif %}</td></tr>{% endfor %}</table></div></div>
+{% endblock %}

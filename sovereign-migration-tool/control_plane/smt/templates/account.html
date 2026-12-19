@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}My account{% endblock %}
+{% block body %}
+<h1>My account</h1>
+<div class="card"><p><strong>{{ auth.user.display_name }}</strong> &middot; {{ auth.user.email }} &middot; <span class="badge">{{ ROLE_LABELS[auth.role] }}</span></p>
+<p class="small mute">Last sign-in: {{ auth.user.last_login_at|dt }} &middot; Password changed: {{ auth.user.password_changed_at|dt }}</p></div>
+<div class="card"><h2>Change password</h2>
+<form method="post" action="/account/password"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required>
+<label for="new">New password</label><input id="new" name="new" type="password" autocomplete="new-password" minlength="12" required>
+<label for="confirm">Repeat new password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+<label for="code">Authenticator code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+<p><button type="submit">Change password</button></p></form></div>
+<div class="card"><h2>Active sessions</h2><div class="tablewrap"><table>
+<tr><th>Started</th><th>Last active</th><th>IP</th><th>Browser</th><th></th></tr>
+{% for s in sessions %}<tr><td>{{ s.created_at|dt }}</td><td>{{ s.last_seen|dt }}</td><td>{{ s.ip or "-" }}</td><td class="small">{{ (s.user_agent or "-")[:60] }}</td>
+<td>{% if s.id == auth.session.id %}<span class="badge ok">this session</span>{% else %}
+<form method="post" action="/account/sessions/{{ s.id[:16] }}/revoke" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link" type="submit">Revoke</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

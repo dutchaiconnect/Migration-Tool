@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Jobs{% endblock %}
+{% block body %}
+<div class="row"><h1>Jobs</h1>{% if auth.role == ROLE_ENGINEER %}<a class="btn" href="/jobs/new">New migration job</a>{% endif %}</div>
+<div class="card">{% if jobs %}<div class="tablewrap"><table><tr><th>Job</th><th>Source &rarr; target</th><th>Status</th><th>Created by</th><th>Created</th></tr>
+{% for j in jobs %}<tr><td><a href="/jobs/{{ j.id }}">{{ j.name }}</a></td><td class="small">{{ j.source_profile }}/{{ j.source_container }} &rarr; {{ j.target_profile }}/{{ j.target_bucket }} ({{ j.target_region }})</td>
+<td><span class="badge">{{ STATUS_LABELS.get(j.status, j.status) }}</span></td><td>{{ j.creator.display_name }}</td><td>{{ j.created_at|dt }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="mute">No jobs to show.</p>{% endif %}</div>
+{% endblock %}

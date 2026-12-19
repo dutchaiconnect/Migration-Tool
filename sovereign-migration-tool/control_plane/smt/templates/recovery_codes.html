@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Recovery codes{% endblock %}
+{% block body %}
+<div class="card">
+<h1>Save your recovery codes</h1>
+<div class="alert warn">These are shown <strong>once</strong>. Each works one time if you lose your authenticator. Store them in a password manager or a safe.</div>
+<div class="codes" id="codes">{% for c in codes %}<span>{{ c }}</span>{% endfor %}</div>
+<p><a class="btn" href="/login?m=enrolled">I have saved them, continue to sign-in</a></p>
+</div>
+{% endblock %}

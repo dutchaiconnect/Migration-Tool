@@ -1,0 +1,41 @@
+# Control plane + TLS edge. Run from this directory:  docker compose --env-file .env up -d
+services:
+  control-plane:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.control-plane
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SMT_DATA_DIR: /data
+      SMT_COOKIE_SECURE: "true"
+      SMT_TRUST_PROXY: "true"      # safe only because Caddy is the sole way in
+      SMT_BASE_URL: https://${SMT_DOMAIN}
+    volumes:
+      - smt-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    expose: ["8000"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["443:443", "80:80"]
+    environment:
+      SMT_DOMAIN: ${SMT_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./agent-ca.pem:/etc/caddy/agent-ca.pem:ro   # only needed for the mTLS variant (see Caddyfile.mtls)
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [control-plane]
+
+volumes:
+  smt-data:
+  caddy-data:
+  caddy-config:

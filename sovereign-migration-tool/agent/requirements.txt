@@ -1,0 +1,4 @@
+httpx==0.29.0
+cryptography==51.0.1
+PyYAML==6.0.4
+rclone-bin==1.76.0

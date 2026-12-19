@@ -1,0 +1,29 @@
+# Sovereign Migration Tool agent configuration. Contains NO secrets: secrets are read from environment variables.
+control_plane_url: https://smt.example.eu
+pinned_fingerprint: ""            # paste the fingerprint from Admin > Agents (or pass --pin when registering)
+state_file: agent-state.json      # created with mode 0600 at registration
+
+# Local sovereignty policy. The agent enforces this independently of the control plane.
+allowed_target_regions: [gra, rbx, sbg, eu-west-par, eu-south-mil, de, waw]
+allowed_target_suffixes: [".io.cloud.ovh.net"]
+
+# Optional hardening
+# ca_bundle: /etc/smt/ca.pem          # private CA for the control plane
+# client_cert: /etc/smt/agent.crt     # mTLS client certificate (enforced by your reverse proxy)
+# client_key: /etc/smt/agent.key
+
+profiles:
+  - name: azure-prod
+    type: azureblob
+    region: westeurope                # where the source storage account lives
+    options:
+      account: mystorageaccount
+    secret_env:
+      key: AZURE_STORAGE_KEY          # env var holding the storage account key (or use a SAS URL: sas_url)
+  - name: ovh-gra
+    type: s3
+    region: gra
+    endpoint_host: s3.gra.io.cloud.ovh.net
+    secret_env:
+      access_key_id: OVH_ACCESS_KEY   # scoped OVH S3 user credentials
+      secret_access_key: OVH_SECRET_KEY

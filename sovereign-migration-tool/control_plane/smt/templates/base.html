@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if refresh %}<meta http-equiv="refresh" content="10">{% endif %}
+<title>{% block title %}Sovereign Migration Tool{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="/">Sovereign <span>Migration</span></a>
+  {% if auth %}
+  <nav class="main" aria-label="Main">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/jobs">Jobs</a>
+    {% if auth.role == ROLE_ENGINEER %}<a href="/jobs/new">New job</a>{% endif %}
+    {% if auth.role == ROLE_ADMIN %}
+      <a href="/admin/users">Users</a><a href="/admin/approvals">Approvals</a><a href="/admin/agents">Agents</a><a href="/admin/sovereignty">Sovereignty</a>
+    {% endif %}
+    {% if auth.role in (ROLE_ADMIN, ROLE_APPROVER) %}<a href="/audit">Audit</a>{% endif %}
+  </nav>
+  <div class="who">
+    <a href="/account">{{ auth.user.display_name }}</a><span class="badge">{{ ROLE_LABELS[auth.role] }}</span>
+    <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec" type="submit">Sign out</button></form>
+  </div>
+  {% endif %}
+</div></header>
+<main id="content">
+{% if flash %}<div class="alert {{ flash[0] }}" role="status">{{ flash[1] }}</div>{% endif %}
+{% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
+{% block body %}{% endblock %}
+</main>
+<footer>Sovereign Migration Tool v1 &middot; EU data sovereignty by design &middot; the control plane never sees your data or cloud secrets</footer>
+</body>
+</html>

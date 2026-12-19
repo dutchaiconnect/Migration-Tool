@@ -1,0 +1,13 @@
+# Sovereign Migration Tool: data-plane agent (runs inside the customer's network)
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app SMT_AGENT_STATE_FILE=/state/agent-state.json
+WORKDIR /app
+COPY agent/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+COPY agent/smt_agent /app/smt_agent
+RUN printf '#!/bin/sh\nexec python -m smt_agent "$@"\n' > /usr/local/bin/smt-agent && chmod 0755 /usr/local/bin/smt-agent \
+ && useradd --system --uid 10002 --no-create-home smt && mkdir /state && chown smt /state
+USER 10002
+VOLUME /state
+ENTRYPOINT ["smt-agent", "-c", "/etc/smt/agent.yaml"]
+CMD ["run"]
